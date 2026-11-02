@@ -13,6 +13,7 @@ import threading
 import webbrowser
 from collections import defaultdict
 from datetime import datetime
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from email.parser import BytesParser
 from email.policy import default
 from http import HTTPStatus
@@ -101,6 +102,14 @@ def find_shipping_records(query: str) -> tuple[list[dict[str, str]], list[str]]:
     part_skus = [part.strip().upper() for part in exact.get("parts", "").split(",") if part.strip()]
     results.extend(records[sku] for sku in part_skus if sku in records)
     return results, []
+
+
+def round_shipping_value(value: str) -> str:
+    """Round a shipping measurement to the nearest whole number, with .5 rounding up."""
+    try:
+        return str(Decimal(value).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    except (InvalidOperation, ValueError):
+        return ""
 
 
 def _read_order_notes() -> list[dict[str, str]]:
@@ -952,13 +961,40 @@ def render_shipping_page(query: str = "", error_message: str = "") -> bytes:
     if records:
         cards = []
         for index, record in enumerate(records):
-            sku = html.escape(record.get("sku", ""))
+            sku_value = record.get("sku", "")
+            sku = html.escape(sku_value)
             description = html.escape(record.get("description", "") or record.get("name", ""))
             badge = "Selected SKU" if index == 0 else "Package / Component"
 
-            def display(field: str, suffix: str = "") -> str:
+            def measurement(field: str, suffix: str, rounded: bool = False) -> str:
                 value = record.get(field, "")
-                return f"{html.escape(value)}{suffix}" if value else '<span class="missing">Not provided</span>'
+                if not value:
+                    return '<span class="missing">Not provided</span>'
+                shown_value = round_shipping_value(value) if rounded else value
+                return f"<strong>{html.escape(shown_value)}{suffix}</strong>"
+
+            measurements = (
+                ("Length", "length", " in"),
+                ("Width", "width", " in"),
+                ("Height", "height", " in"),
+                ("Weight", "weight", " lb"),
+            )
+
+            def copy_value(field: str, suffix: str, rounded: bool = False) -> str:
+                value = record.get(field, "")
+                if not value:
+                    return "Not provided"
+                shown_value = round_shipping_value(value) if rounded else value
+                return f"{shown_value}{suffix}"
+
+            original_text = sku_value + " " + ", ".join(
+                f"{label} {copy_value(field, suffix)}" for label, field, suffix in measurements
+            )
+            rounded_text = sku_value + " " + ", ".join(
+                f"{label} {copy_value(field, suffix, rounded=True)}" for label, field, suffix in measurements
+            )
+            original_copy = html.escape(original_text, quote=True)
+            rounded_copy = html.escape(rounded_text, quote=True)
 
             cards.append(
                 f"""<article class="result-card">
@@ -967,11 +1003,23 @@ def render_shipping_page(query: str = "", error_message: str = "") -> bytes:
                     <span class="item-type">{html.escape(record.get('item_type', ''))}</span>
                   </div>
                   <p class="description">{description}</p>
-                  <div class="measurements">
-                    <div><span>Length</span><strong>{display('length', ' in')}</strong></div>
-                    <div><span>Width</span><strong>{display('width', ' in')}</strong></div>
-                    <div><span>Height</span><strong>{display('height', ' in')}</strong></div>
-                    <div><span>Weight</span><strong>{display('weight', ' lb')}</strong></div>
+                  <div class="measurement-group">
+                    <div class="measurement-title"><strong>Original</strong><button class="copy-button" type="button" data-copy="{original_copy}" onclick="copyShippingInfo(this)">Copy</button></div>
+                    <div class="measurements">
+                      <div><span>Length</span>{measurement('length', ' in')}</div>
+                      <div><span>Width</span>{measurement('width', ' in')}</div>
+                      <div><span>Height</span>{measurement('height', ' in')}</div>
+                      <div><span>Weight</span>{measurement('weight', ' lb')}</div>
+                    </div>
+                  </div>
+                  <div class="measurement-group rounded-row">
+                    <div class="measurement-title"><strong>Rounded</strong><button class="copy-button" type="button" data-copy="{rounded_copy}" onclick="copyShippingInfo(this)">Copy</button></div>
+                    <div class="measurements">
+                      <div><span>Length</span>{measurement('length', ' in', rounded=True)}</div>
+                      <div><span>Width</span>{measurement('width', ' in', rounded=True)}</div>
+                      <div><span>Height</span>{measurement('height', ' in', rounded=True)}</div>
+                      <div><span>Weight</span>{measurement('weight', ' lb', rounded=True)}</div>
+                    </div>
                   </div>
                 </article>"""
             )
@@ -1019,18 +1067,23 @@ def render_shipping_page(query: str = "", error_message: str = "") -> bytes:
     .result-head {{ display:flex; align-items:start; justify-content:space-between; gap:14px; }}
     .result-head h2 {{ margin:10px 0 0; font-size:1.35rem; }}
     .item-type {{ color:var(--muted); font-size:.85rem; }}
+    .copy-button {{ padding:9px 13px; border-radius:11px; font-size:.82rem; white-space:nowrap; }}
+    .copy-button.copied {{ background:#287a57; }}
     .description {{ margin:8px 0 16px; }}
+    .measurement-group + .measurement-group {{ margin-top:14px; }}
+    .measurement-title {{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; color:var(--muted); font-size:.82rem; }}
+    .rounded-row {{ padding-top:14px; border-top:1px solid var(--line); }}
     .measurements {{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }}
     .measurements div {{ padding:14px; border-radius:14px; background:var(--soft); }}
     .measurements span {{ display:block; margin-bottom:5px; color:var(--muted); font-size:.78rem; }}
-    .measurements strong {{ font-size:1.05rem; }}
+    .measurements strong {{ display:block; font-size:1.05rem; }}
     .measurements .missing {{ margin:0; font-size:.83rem; font-weight:500; }}
     .empty,.error {{ margin-top:20px; color:var(--muted); }}
     .error {{ background:#fff3f2; color:#9a3b35; }}
     .suggestions {{ display:flex; flex-wrap:wrap; gap:8px; }}
     .suggestions a {{ padding:7px 10px; border-radius:10px; background:var(--soft); color:var(--accent); text-decoration:none; font-weight:600; }}
     @media(max-width:760px) {{ .wrap {{ grid-template-columns:1fr; padding:18px 14px; }} .panel {{ padding:24px; }} .measurements {{ grid-template-columns:repeat(2,1fr); }} }}
-    @media(max-width:460px) {{ form {{ display:grid; }} .measurements {{ grid-template-columns:1fr 1fr; }} }}
+    @media(max-width:460px) {{ form {{ display:grid; }} .result-head {{ display:grid; }} .measurements {{ grid-template-columns:1fr 1fr; }} }}
   </style>
 </head>
 <body>
@@ -1057,6 +1110,35 @@ def render_shipping_page(query: str = "", error_message: str = "") -> bytes:
       </div>
     </main>
   </div>
+  <script>
+    async function copyShippingInfo(button) {{
+      const text = button.dataset.copy;
+      try {{
+        if (navigator.clipboard && window.isSecureContext) {{
+          await navigator.clipboard.writeText(text);
+        }} else {{
+          const textarea = document.createElement('textarea');
+          textarea.value = text;
+          textarea.style.position = 'fixed';
+          textarea.style.opacity = '0';
+          document.body.appendChild(textarea);
+          textarea.select();
+          document.execCommand('copy');
+          textarea.remove();
+        }}
+        const originalLabel = button.textContent;
+        button.textContent = 'Copied!';
+        button.classList.add('copied');
+        setTimeout(() => {{
+          button.textContent = originalLabel;
+          button.classList.remove('copied');
+        }}, 1400);
+      }} catch (error) {{
+        button.textContent = 'Copy failed';
+        setTimeout(() => {{ button.textContent = 'Copy'; }}, 1400);
+      }}
+    }}
+  </script>
 </body>
 </html>"""
     return html_body.encode("utf-8")
