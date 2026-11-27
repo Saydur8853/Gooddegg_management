@@ -11,6 +11,7 @@ python -m PyInstaller `
   --noconsole `
   --name GooddeggInventory `
   --add-data "assets;assets" `
+  --add-data "fairfield/inventory_export.csv;fairfield" `
   desktop_app.py
 
 Write-Host "Built dist\GooddeggInventory.exe"

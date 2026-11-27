@@ -5,7 +5,7 @@ a = Analysis(
     ['desktop_app.py'],
     pathex=[],
     binaries=[],
-    datas=[('assets', 'assets')],
+    datas=[('assets', 'assets'), ('fairfield/inventory_export.csv', 'fairfield')],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},

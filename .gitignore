@@ -5,3 +5,4 @@ __pycache__/
 .env
 order_notes.json
 order_notes.json.tmp
+fairfield/*.xlsx

@@ -17,6 +17,10 @@ Small Python web app to merge inventory reports for Furniture of America and But
 - Butler template: `assets/merged_inventory_export.csv`
 - Butler source mapping: `Product` → `SKU`, `Available` → `On hand (new)`
 - Butler output filename: `Butler_inventory_{day}_{month}_{year}.csv` (for example, `Butler_inventory_1_jul_2026.csv`)
+- Fairfield template: `fairfield/inventory_export.csv`
+- Fairfield source mapping: `Product` → `SKU`, `Available` → `On hand (new)`
+- Fairfield quantities below `5` and template SKUs missing from the vendor report are exported as `0`
+- Fairfield output filename: `Fairfield_inventory_{day}_{month}_{year}.csv`
 
 ## Run
 
@@ -50,6 +54,7 @@ Keep the `assets` folder beside the EXE only if you want to replace the bundled 
 - Update `On hand (new)` in `assets/inventory_export_1.csv` for `Furniture of America` rows only
 - Download a new CSV file named like `inventory_export_updated_20260715_163000.csv`
 - Use the `Butler Inventory` menu to upload one Butler specialty product inventory CSV and download the mapped export
+- Use the `Fairfield Inventory` menu to upload one Fairfield inventory file and download the mapped Shopify export
 - Use the `Shipping Info` menu to search any bundled FOA Item Master SKU for shipping length, width, height, and weight
 - Searching a group SKU also displays the shipping information for its component/package SKUs
 - Use the `Order Notes` menu to add, edit, save, and delete persistent order notes
