@@ -2,7 +2,7 @@ Inventory_Report_2026-07-14.xlsx
 Inventory_Report_East_2026-07-14.csv
 __pycache__/
 .venv/
+build/
 .env
 order_notes.json
 order_notes.json.tmp
-fairfield/*.xlsx

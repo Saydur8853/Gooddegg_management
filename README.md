@@ -17,7 +17,7 @@ Small Python web app to merge inventory reports for Furniture of America and But
 - Butler template: `assets/merged_inventory_export.csv`
 - Butler source mapping: `Product` → `SKU`, `Available` → `On hand (new)`
 - Butler output filename: `Butler_inventory_{day}_{month}_{year}.csv` (for example, `Butler_inventory_1_jul_2026.csv`)
-- Fairfield template: `fairfield/inventory_export.csv`
+- Fairfield template: `assets/fairfield_inventory_export.csv`
 - Fairfield source mapping: `Product` → `SKU`, `Available` → `On hand (new)`
 - Fairfield quantities below `5` and template SKUs missing from the vendor report are exported as `0`
 - Fairfield output filename: `Fairfield_inventory_{day}_{month}_{year}.csv`

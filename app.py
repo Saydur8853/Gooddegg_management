@@ -32,9 +32,9 @@ BUNDLE_DIR = getattr(sys, "_MEIPASS", RUNTIME_DIR)
 ASSET_TEMPLATE = os.path.join(BUNDLE_DIR, "assets", "inventory_export_1.csv")
 BUTLER_ASSET_TEMPLATE = os.path.join(BUNDLE_DIR, "assets", "merged_inventory_export.csv")
 FAIRFIELD_TEMPLATE_CANDIDATES = (
-    os.path.join(RUNTIME_DIR, "fairfield", "inventory_export.csv"),
-    os.path.join(os.path.dirname(RUNTIME_DIR), "fairfield", "inventory_export.csv"),
-    os.path.join(BUNDLE_DIR, "fairfield", "inventory_export.csv"),
+    os.path.join(RUNTIME_DIR, "assets", "fairfield_inventory_export.csv"),
+    os.path.join(os.path.dirname(RUNTIME_DIR), "assets", "fairfield_inventory_export.csv"),
+    os.path.join(BUNDLE_DIR, "assets", "fairfield_inventory_export.csv"),
 )
 SHIPPING_DATA_PATH = os.path.join(BUNDLE_DIR, "assets", "shipping_info.csv")
 ORDER_NOTES_PATH = os.path.join(RUNTIME_DIR, "order_notes.json")
@@ -721,7 +721,7 @@ def render_home(message: str = "", mode: str = "foa") -> bytes:
         upload_name = "fairfield_inventory_file"
         upload_multiple = ""
         action = "/fairfield"
-        template_label = "fairfield/inventory_export.csv"
+        template_label = "assets/fairfield_inventory_export.csv"
         button_label = "Generate Fairfield Export"
         default_note = "Quantities below 5 and SKUs missing from the vendor report are exported as 0."
     else:
@@ -1792,7 +1792,7 @@ class InventoryHandler(BaseHTTPRequestHandler):
                     None,
                 )
                 if template_path is None:
-                    raise ValueError("Fairfield base file fairfield/inventory_export.csv was not found.")
+                    raise ValueError("Fairfield base file assets/fairfield_inventory_export.csv was not found.")
                 output_bytes = build_updated_inventory_csv(
                     totals,
                     template_path=template_path,
